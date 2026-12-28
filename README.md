@@ -53,6 +53,42 @@ python owner_lookup.py --title NA1A/1
 | `--no-address` | Skip address lookups, which is faster |
 | `--json` | Print JSON |
 
+## Web version
+
+A basic web page with the same searches, plus a black and white line map of the property and its neighbours. The map is drawn from LINZ data, so no map provider sees what you look up.
+
+### Run it on your computer
+
+```
+python dev_server.py
+```
+
+Then open http://localhost:3000. It uses the same key as the terminal version, and only your computer can connect.
+
+### Deploy to Vercel
+
+Do these in order:
+
+1. Create the project, either by importing the GitHub repository in Vercel or by running `npx vercel` in this folder. No build settings are needed.
+2. In the project, open **Settings > Deployment Protection**. Turn on **Vercel Authentication** and choose **All Deployments**. The default, Standard Protection, leaves the production address open to anyone.
+3. Under **Environment Variables**, add `LINZ_KEY` as a secret for Production and Preview.
+4. Redeploy so the key takes effect (`npx vercel --prod`, or **Redeploy** in the dashboard).
+5. Open the production address in a private window. You should get a Vercel login, not the page.
+
+Only people with access to the project on Vercel can get in. Shareable links and automation bypass secrets also let people in, so avoid creating them.
+
+### Security
+
+- The LINZ key stays on the server and is never sent to the browser or logged.
+- Before a lookup, the server requests its own address without a login. If Vercel does not block that request, lookups are refused. A successful check is trusted for 60 seconds.
+- Searches are sent in the request body, so names stay out of URLs and browser history.
+
+### Tests
+
+```
+python -m unittest discover tests
+```
+
 ## Address search tips
 
 - Upper or lower case, commas and macrons don't matter, and common short forms such as `Rd`, `St` and `Cres` work.

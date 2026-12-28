@@ -22,6 +22,8 @@ import sys
 import unicodedata
 import urllib.parse
 import urllib.request
+from concurrent.futures import ThreadPoolExecutor
+
 
 def load_key():
     """API key from LINZ_KEY env var, else key.txt (script folder, then current folder)."""
@@ -39,8 +41,6 @@ def load_key():
              "or put the key in key.txt next to this script.")
 
 
-KEY = load_key()
-BASE = f"https://data.linz.govt.nz/services;key={KEY}/wfs/"
 OWNERS = "table-51564"     # NZ Property Titles Owners List
 TITLES = "layer-50804"     # NZ Property Titles (with polygons)
 ADDRESSES = "layer-123113"  # NZ Addresses (points)
@@ -58,7 +58,7 @@ def wfs(type_name, cql, count=1000, props=None, srs="EPSG:4326", start=None, sor
         params["startIndex"] = start
     if sort:
         params["sortBy"] = sort
-    url = BASE + "?" + urllib.parse.urlencode(params)
+    url = f"https://data.linz.govt.nz/services;key={load_key()}/wfs/?" + urllib.parse.urlencode(params)
     with urllib.request.urlopen(url, timeout=120) as r:
         return json.load(r)["features"]
 
@@ -502,6 +502,7 @@ def interactive():
 def main():
     sys.stdout.reconfigure(encoding="utf-8")
     if len(sys.argv) == 1 and sys.stdin.isatty():
+        load_key()  # stop now, not after the form is filled in, if there is no key
         try:
             interactive()
         except KeyboardInterrupt:
@@ -580,6 +581,7 @@ def show_title(a):
 def search_address(a):
     """One result per title at the matching addresses, each with all of its owners."""
     feats = find_addresses(a.address, a.limit)
+    a.hit_limit = len(feats) >= a.limit
     titles = titles_at(feats)
     owners = owners_of_titles(titles)
     results = []
@@ -606,7 +608,11 @@ def search(a):
     if a.address:
         return search_address(a)
     owners = find_owners(a.surname, a.first, a.company, a.limit)
+    a.hit_limit = len(owners) >= a.limit
     titles = get_titles(o["title_no"] for o in owners)
+    nos = sorted({o["title_no"] for o in owners})
+    with ThreadPoolExecutor(6) as pool:  # each title needs its own address query
+        infos = dict(zip(nos, pool.map(lambda n: title_info(n, titles.get(n), a.no_address), nos)))
     results = []
     seen = set()
     for o in owners:
@@ -614,7 +620,7 @@ def search(a):
         if key in seen:
             continue
         seen.add(key)
-        info = title_info(o["title_no"], titles.get(o["title_no"]), a.no_address)
+        info = dict(infos[o["title_no"]])
         info["land_district"] = o.get("land_district")
         results.append({"owner": owner_name(o), "share": o.get("estate_share"), **info})
     return results
