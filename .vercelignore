@@ -1,0 +1,6 @@
+key.txt
+.env*
+.vercel
+.git
+__pycache__
+tests

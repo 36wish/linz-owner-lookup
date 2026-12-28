@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>LINZ Owner Lookup</title>
+<link rel="icon" href="icon.svg">
+<link rel="stylesheet" href="style.css">
+<script src="app.js" type="module"></script>
+</head>
+<body>
+<h1>LINZ Owner Lookup</h1>
+
+<form id="form">
+  <fieldset>
+    <legend>Search for</legend>
+    <label><input type="radio" name="mode" value="person" checked> Person</label>
+    <label><input type="radio" name="mode" value="company"> Company</label>
+    <label><input type="radio" name="mode" value="address"> Address</label>
+    <label><input type="radio" name="mode" value="title"> Title number</label>
+  </fieldset>
+  <div class="fields">
+    <label data-mode="person">Surname <input name="surname" maxlength="120" autocomplete="off" required></label>
+    <label data-mode="person">First name(s) <input name="first" maxlength="120" autocomplete="off"></label>
+    <label data-mode="company" hidden>Company name <input name="company" minlength="2" maxlength="200" autocomplete="off" required disabled></label>
+    <label data-mode="address" hidden>Address <input name="address" minlength="3" maxlength="200" autocomplete="off" required disabled></label>
+    <label data-mode="title" hidden>Title number <input name="title" maxlength="40" autocomplete="off" required disabled></label>
+    <label data-mode="person company address">Max results <input name="limit" type="number" min="1" max="500" value="100" required></label>
+    <button>Search</button>
+  </div>
+</form>
+
+<p id="status" role="status"></p>
+
+<main>
+  <section id="results" aria-label="Results"></section>
+  <div>
+    <section id="property" aria-label="Property"></section>
+    <section id="map-box" aria-label="Map" hidden>
+      <div class="tools">
+        <button type="button" data-zoom="0.6">Zoom in</button>
+        <button type="button" data-zoom="1.6">Zoom out</button>
+        <button type="button" id="recentre">Back to property</button>
+        <span id="map-note" role="status"></span>
+      </div>
+      <svg id="map" role="img" aria-label="Line drawing of property boundaries around the selected property">
+        <defs>
+          <pattern id="hatch" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+            <line x1="0" y1="0" x2="0" y2="7" stroke="#000" stroke-width="1.5"/>
+          </pattern>
+        </defs>
+        <g id="parcels"></g>
+        <g id="chosen"></g>
+        <g id="labels"></g>
+      </svg>
+      <p>Drag to move. Click a property to open it.</p>
+    </section>
+  </div>
+</main>
+
+<footer>
+  Data from the <a href="https://data.linz.govt.nz/" rel="noreferrer">LINZ Data Service</a>.
+  Searches match names only, so different people with the same name appear together.
+</footer>
+</body>
+</html>
